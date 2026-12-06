@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="{{description}}">
+<title>{{title}}</title>
+{{seo}}
+<link rel="stylesheet" href="/style.css?v=quality">
+<script defer src="/app.js?v=quality"></script>
+</head>
+<body data-ui="{{ui}}">
+<header><div class="nav"><a class="brand" href="/{{locale}}/" aria-label="YouTube to MP4 &amp; MP3"><span class="logo" aria-hidden="true">▶</span>YouTube to MP4 &amp; MP3</a><a class="nav-link" href="#help">{{help}}</a><a class="nav-link" href="#languages">{{language}}</a></div></header>
+<main>
+<section class="hero" aria-labelledby="title">
+<p class="free-label">{{free_label}}</p>
+<h1 id="title">{{headline}}<br><em>{{accent}}</em></h1>
+<p class="intro">{{intro}}</p>
+<form id="converter" class="panel">
+<label for="link" class="field-label">{{link}}</label>
+<div class="input-row"><input id="link" name="url" type="url" placeholder="https://www.youtube.com/watch?v=…" required><button id="paste" class="quiet" type="button">{{paste}}</button></div>
+<fieldset><legend>{{format}}</legend>
+<label class="format"><input name="format" value="mp4" type="radio" checked><span><strong>MP4</strong><small>{{video}}</small></span></label>
+<label class="format"><input name="format" value="mp3" type="radio"><span><strong>MP3</strong><small>{{audio}}</small></span></label>
+</fieldset>
+<div class="quality">
+<div id="video-options">
+<label class="field-label" for="video-quality">{{video_quality}}</label>
+<select id="video-quality" aria-describedby="video-hint">
+<option value="2160">2160p (4K)</option><option value="1440">1440p</option>
+<option value="1080" selected>1080p</option><option value="720">720p</option>
+<option value="480">480p</option><option value="360">360p</option>
+</select>
+<p id="video-hint">{{video_hint}}</p>
+</div>
+<div id="audio-options" hidden>
+<label class="field-label" for="audio-quality">{{audio_quality}}</label>
+<select id="audio-quality">
+<option value="320">320 kbps</option><option value="256">256 kbps</option>
+<option value="192" selected>192 kbps</option><option value="128">128 kbps</option>
+<option value="96">96 kbps</option>
+</select>
+</div>
+</div>
+<label class="consent"><input id="authorized" type="checkbox" required> {{consent}}</label>
+<button class="primary" id="convert" type="submit">{{convert}}</button>
+<p id="status" class="status" role="status" hidden></p>
+</form>
+</section>
+<aside class="ad" aria-label="{{ad}}"><span>{{ad}}</span>{{ad_slot}}</aside>
+<section class="result" id="result" hidden aria-labelledby="result-title">
+<h2 id="result-title">{{ready}}</h2><p id="file-info"></p><a class="primary" id="download">{{download}}</a>
+</section>
+<section class="help" id="help">
+<h2>{{help}}</h2>
+<details><summary>{{q1}}</summary><p>{{a1}}</p></details>
+<details><summary>{{q2}}</summary><p>{{a2}}</p></details>
+<details><summary>{{q3}}</summary><p>{{a3}} <a href="https://www.youtube.com/t/terms">{{terms}}</a></p></details>
+</section>
+</main>
+<footer><nav id="languages" class="languages" aria-label="{{language}}">{{languages}}</nav>YouTube to MP4 &amp; MP3</footer>
+</body>
+</html>
