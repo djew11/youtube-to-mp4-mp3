@@ -3,6 +3,7 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import tempfile
 import threading
@@ -12,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+import admin_dashboard
 from locales import LANGUAGES, localized_page, preferred_language, public_origin, sitemap
 
 PUBLIC = Path(__file__).resolve().parent / "public"
@@ -80,6 +82,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", cache)
         self.send_header("X-Content-Type-Options", "nosniff")
+        if urlsplit(self.path).path in {"/admin", "/admin/"}:
+            self.send_header("X-Robots-Tag", "noindex, nofollow")
+            self.send_header("X-Frame-Options", "DENY")
         self.end_headers()
         self.wfile.write(data)
 
@@ -88,6 +93,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path in {"/admin", "/admin/"}:
+            self.show_dashboard()
+            return
         match = re.fullmatch(r"/api/jobs/([a-f0-9]{32})(/download)?", path)
         if match:
             self.get_job(*match.groups())
@@ -144,7 +152,44 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 ad = '<div class="ad-placeholder" aria-hidden="true"></div>'
             data = localized_page(data.decode(), locale, ad).encode()
+            admin_dashboard.record("view")
         self.response(200, data, content_type + "; charset=utf-8", "public, max-age=300" if name in {"app.js", "style.css"} else "no-store")
+
+    def show_dashboard(self):
+        secret = admin_dashboard.password()
+        if not secret:
+            self.error(404, "페이지를 찾을 수 없습니다.")
+            return
+        if not admin_dashboard.authorized(self.headers.get("Authorization", ""), secret):
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm="Converter Admin", charset="UTF-8"')
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Robots-Tag", "noindex, nofollow")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        with JOBS_LOCK:
+            active = sum(job["status"] == "running" for job in JOBS.values())
+            ready = sum(job["status"] == "ready" for job in JOBS.values())
+            directories = [Path(job["directory"].name) for job in JOBS.values()]
+        used = 0
+        for directory in directories:
+            try:
+                files = list(directory.iterdir())
+            except FileNotFoundError:
+                continue
+            for file in files:
+                try:
+                    used += file.stat().st_size
+                except FileNotFoundError:
+                    continue
+        free = shutil.disk_usage(tempfile.gettempdir()).free
+        try:
+            data = admin_dashboard.page(FORMATS, active, ready, free, used)
+        except sqlite3.Error:
+            self.error(503, "통계를 읽을 수 없습니다.")
+            return
+        self.response(200, data, "text/html; charset=utf-8")
 
     def do_POST(self):
         if self.path != "/api/convert":
@@ -195,6 +240,7 @@ class Handler(BaseHTTPRequestHandler):
             job = {"status": "running", "directory": directory, "format": fmt,
                    "filename": f"clip-{key}{quality_label}.{fmt}"}
             JOBS[token] = job
+        admin_dashboard.record("request", fmt)
         threading.Thread(target=self.run_job, args=(token, job, downloader, ffmpeg, key, fmt, quality),
                          daemon=True).start()
         self.send_json(202, {"status": "running", "job": token})
@@ -203,6 +249,7 @@ class Handler(BaseHTTPRequestHandler):
         self.response(status, json.dumps(payload).encode(), "application/json")
 
     def run_job(self, token, job, downloader, ffmpeg, key, fmt, quality):
+        started = time.monotonic()
         result = {"status": "failed"}
         try:
             output = self.convert(downloader, ffmpeg, key, fmt, quality, job["directory"].name)
@@ -212,6 +259,7 @@ class Handler(BaseHTTPRequestHandler):
         except (OSError, subprocess.CalledProcessError, ValueError):
             pass
         finally:
+            admin_dashboard.record(result["status"], fmt, time.monotonic() - started, result.get("size", 0))
             if result["status"] != "ready":
                 job["directory"].cleanup()
             with JOBS_LOCK:
@@ -299,6 +347,8 @@ class Handler(BaseHTTPRequestHandler):
                     shutil.copyfileobj(stream, self.wfile)
                 except (BrokenPipeError, ConnectionResetError):
                     pass
+                else:
+                    admin_dashboard.record("download", job["format"], size=job["size"])
 
 
 if __name__ == "__main__":

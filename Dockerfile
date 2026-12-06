@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certi
     && pip install --no-cache-dir "yt-dlp[default]" \
     && useradd --create-home converter
 WORKDIR /app
-COPY server.py locales.py ./
+COPY server.py locales.py admin_dashboard.py ./
 COPY index.html app.js style.css ./public/
 USER converter
 ENV HOST=0.0.0.0 PORT=8080 PYTHONUNBUFFERED=1
