@@ -8,9 +8,16 @@
 {{seo}}
 <link rel="stylesheet" href="/style.css?v=quality">
 <script defer src="/app.js?v=quality"></script>
+<style>
+.top-languages{gap:6px 8px;margin:0;border-top:1px solid #edebf7;padding:9px 16px 11px;background:#faf9ff}
+.top-languages a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 12px;border:1px solid #ded8fa;border-radius:9px;background:#fff;font-size:1rem;text-decoration:none}
+.top-languages a[aria-current="page"]{background:#4932ba;color:#fff;border-color:#4932ba}
+.top-languages a:hover{text-decoration:underline}
+@media(max-width:440px){.top-languages{padding-inline:10px;gap:5px}.top-languages a{font-size:.95rem;padding-inline:9px}}
+</style>
 </head>
 <body data-ui="{{ui}}">
-<header><div class="nav"><a class="brand" href="/{{locale}}/" aria-label="YouTube to MP4 &amp; MP3"><span class="logo" aria-hidden="true">▶</span>YouTube to MP4 &amp; MP3</a><a class="nav-link" href="#help">{{help}}</a><a class="nav-link" href="#languages">{{language}}</a></div></header>
+<header><div class="nav"><a class="brand" href="/{{locale}}/" aria-label="YouTube to MP4 &amp; MP3"><span class="logo" aria-hidden="true">▶</span>YouTube to MP4 &amp; MP3</a><a class="nav-link" href="#help">{{help}}</a></div><nav id="languages" class="languages top-languages" aria-label="{{language}}">{{languages}}</nav></header>
 <main>
 <section class="hero" aria-labelledby="title">
 <p class="free-label">{{free_label}}</p>
@@ -58,6 +65,6 @@
 <details><summary>{{q3}}</summary><p>{{a3}} <a href="https://www.youtube.com/t/terms">{{terms}}</a></p></details>
 </section>
 </main>
-<footer><nav id="languages" class="languages" aria-label="{{language}}">{{languages}}</nav>YouTube to MP4 &amp; MP3</footer>
+<footer>YouTube to MP4 &amp; MP3</footer>
 </body>
 </html>
