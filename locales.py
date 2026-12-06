@@ -8,6 +8,12 @@ consent convert ad ready download q1 a1 q2 a2 q3 a3 terms language busy done pas
 invalid unavailable capacity timeout failed""".split()
 
 LANGUAGES = {
+    'vi': ('Tiếng Việt', 'vi', 'Chuyển YouTube sang MP4 hoặc MP3 miễn phí|Chuyển video và Shorts YouTube được phép tải xuống sang MP4 hoặc MP3.|Chuyển liên kết YouTube|thành video hoặc âm thanh.|Dán liên kết và chọn định dạng.|Trợ giúp|Liên kết YouTube|Dán|Định dạng tệp|Video|Âm thanh|Tôi được phép tải và chuyển đổi video này.|Chuyển đổi|Quảng cáo|Tệp đã sẵn sàng|Tải xuống|Có thể dùng liên kết nào?|Hỗ trợ video và Shorts YouTube. Video tối đa 10 phút, tệp tối đa 120 MB.|MP4 và MP3 khác nhau thế nào?|MP4 chứa hình ảnh và âm thanh. MP3 chỉ chứa âm thanh.|Video nào được tải xuống?|Chỉ chuyển nội dung mà YouTube và chủ sở hữu quyền liên quan cho phép tải.|Điều khoản YouTube|Ngôn ngữ|Đang chuyển đổi…|Đã chuyển đổi|Dán liên kết trực tiếp vào trường nhập.|Kiểm tra liên kết, định dạng và quyền tải.|Máy chủ không khả dụng. Vui lòng thử lại sau.|Máy chủ đang bận. Thử lại sau ít phút.|Đã hết thời gian. Hãy thử video ngắn hơn.|Không chuyển đổi được. Kiểm tra trạng thái, thời lượng và định dạng.'),
+    'ar': ('العربية', 'ar', 'محول يوتيوب مجاني إلى MP4 وMP3|حوّل مقاطع يوتيوب المسموح بتنزيلها إلى MP4 أو MP3.|حوّل روابط يوتيوب|إلى فيديو أو صوت.|ألصق الرابط واختر صيغة الحفظ.|مساعدة|رابط يوتيوب|لصق|صيغة الملف|فيديو|صوت|لدي إذن بتنزيل هذا الفيديو وتحويله.|تحويل|إعلان|ملفك جاهز|تنزيل|ما الروابط المدعومة؟|تدعم الخدمة فيديوهات يوتيوب وShorts بحد أقصى 10 دقائق و120 ميغابايت.|ما الفرق بين MP4 وMP3؟|يحتوي MP4 على فيديو وصوت. يحتوي MP3 على الصوت فقط.|ما الفيديوهات التي يمكن تنزيلها؟|حوّل فقط المحتوى الذي يسمح يوتيوب وأصحاب الحقوق المعنيون بتنزيله.|شروط خدمة يوتيوب|اللغة|جارٍ التحويل…|اكتمل التحويل|ألصق الرابط مباشرة في الحقل.|تحقق من الرابط والصيغة وإذن التنزيل.|الخادم غير متاح. حاول لاحقًا.|الخادم مشغول. حاول بعد قليل.|انتهت مهلة التحويل. جرّب فيديو أقصر.|تعذّر التحويل. تحقق من توفر الفيديو ومدته وصيغته.'),
+    'hi': ('हिन्दी', 'hi', 'मुफ़्त YouTube से MP4 या MP3 कन्वर्टर|अनुमति प्राप्त YouTube वीडियो और Shorts को MP4 या MP3 में बदलें।|YouTube लिंक को|वीडियो या ऑडियो में बदलें।|लिंक पेस्ट करें और फ़ॉर्मैट चुनें।|मदद|YouTube लिंक|पेस्ट करें|फ़ाइल फ़ॉर्मैट|वीडियो|ऑडियो|मुझे यह वीडियो डाउनलोड और बदलने की अनुमति है।|बदलें|विज्ञापन|आपकी फ़ाइल तैयार है|डाउनलोड करें|कौन से लिंक इस्तेमाल कर सकते हैं?|YouTube वीडियो और Shorts के लिंक इस्तेमाल करें। अधिकतम 10 मिनट और 120 MB।|MP4 और MP3 में क्या अंतर है?|MP4 में वीडियो और आवाज़ होती है। MP3 में सिर्फ़ आवाज़ होती है।|कौन से वीडियो डाउनलोड कर सकते हैं?|केवल वही सामग्री बदलें जिसके डाउनलोड की अनुमति YouTube और संबंधित अधिकारधारक देते हैं।|YouTube सेवा की शर्तें|भाषा|फ़ाइल बदली जा रही है…|फ़ाइल तैयार है|लिंक सीधे बॉक्स में पेस्ट करें।|लिंक, फ़ॉर्मैट और अनुमति जाँचें।|सर्वर उपलब्ध नहीं है। बाद में प्रयास करें।|सर्वर व्यस्त है। थोड़ी देर बाद प्रयास करें।|समय सीमा पार हुई। छोटा वीडियो आज़माएँ।|फ़ाइल नहीं बदली जा सकी। उपलब्धता, अवधि और फ़ॉर्मैट जाँचें।'),
+    'id': ('Bahasa Indonesia', 'id', 'Konverter YouTube ke MP4 atau MP3 Gratis|Konversi video dan Shorts YouTube yang diizinkan ke MP4 atau MP3.|Ubah tautan YouTube|menjadi video atau audio.|Tempel tautan dan pilih format.|Bantuan|Tautan YouTube|Tempel|Format berkas|Video|Audio|Saya memiliki izin untuk mengunduh dan mengonversi video ini.|Konversi|Iklan|Berkas siap|Unduh|Tautan mana yang didukung?|Gunakan tautan video atau Shorts YouTube. Maksimal 10 menit dan 120 MB.|Apa perbedaan MP4 dan MP3?|MP4 berisi video dan suara. MP3 hanya berisi suara.|Video apa yang boleh diunduh?|Konversi hanya konten yang diizinkan oleh YouTube dan pemegang hak terkait.|Persyaratan YouTube|Bahasa|Sedang mengonversi…|Konversi selesai|Tempel tautan langsung di kolom.|Periksa tautan, format, dan izin unduh.|Server tidak tersedia. Coba lagi nanti.|Server sibuk. Coba lagi sebentar.|Waktu habis. Coba video yang lebih pendek.|Konversi gagal. Periksa ketersediaan, durasi, dan format.'),
+    'de': ('Deutsch', 'de', 'Kostenloser YouTube-Konverter für MP4 und MP3|Erlaubte YouTube-Videos und Shorts in MP4 oder MP3 umwandeln.|YouTube-Links|in Video oder Audio umwandeln.|Füge einen Link ein und wähle ein Format.|Hilfe|YouTube-Link|Einfügen|Dateiformat|Video|Audio|Ich darf dieses Video herunterladen und umwandeln.|Umwandeln|Anzeige|Deine Datei ist fertig|Herunterladen|Welche Links funktionieren?|YouTube-Videos und Shorts werden unterstützt. Maximal 10 Minuten und 120 MB.|Was ist der Unterschied zwischen MP4 und MP3?|MP4 enthält Bild und Ton. MP3 enthält nur Ton.|Welche Videos darf ich herunterladen?|Wandle nur Inhalte um, deren Download YouTube und die jeweiligen Rechteinhaber erlauben.|YouTube-Nutzungsbedingungen|Sprache|Konvertierung läuft…|Konvertierung abgeschlossen|Füge den Link direkt in das Feld ein.|Prüfe den Link, das Format und die Downloadberechtigung.|Der Server ist nicht erreichbar. Versuche es später erneut.|Der Server ist ausgelastet. Versuche es gleich erneut.|Zeitlimit erreicht. Versuche es mit einem kürzeren Video.|Konvertierung fehlgeschlagen. Prüfe Verfügbarkeit, Länge und Format.'),
+    'fr': ('Français', 'fr', 'Convertisseur YouTube gratuit en MP4 ou MP3|Convertissez les vidéos YouTube autorisées en MP4 ou MP3.|Convertissez vos liens YouTube|en vidéo ou en audio.|Collez un lien et choisissez un format.|Aide|Lien YouTube|Coller|Format|Vidéo|Audio|Je suis autorisé à télécharger et convertir cette vidéo.|Convertir|Publicité|Votre fichier est prêt|Télécharger|Quels liens puis-je utiliser ?|Les vidéos et Shorts YouTube sont pris en charge. Maximum 10 minutes et 120 Mo.|Quelle différence entre MP4 et MP3 ?|MP4 contient la vidéo et le son. MP3 contient uniquement le son.|Quelles vidéos puis-je télécharger ?|Convertissez uniquement le contenu autorisé par YouTube et les titulaires de droits concernés.|Conditions YouTube|Langue|Conversion en cours…|Conversion terminée|Collez le lien dans le champ.|Vérifiez le lien, le format et les autorisations.|Serveur indisponible. Réessayez plus tard.|Le service est occupé. Réessayez bientôt.|Délai dépassé. Essayez une vidéo plus courte.|Échec de la conversion. Vérifiez la disponibilité, la durée et le format.'),
     "ko": ("한국어", "ko", """유튜브 MP4·MP3 무료 변환
 다운로드가 허용된 유튜브 영상을 MP4 또는 MP3 파일로 저장하세요.
 유튜브 링크를|영상과 음원으로.|링크를 붙여넣고 저장할 형식을 선택하세요.|이용 안내|유튜브 링크|붙여넣기|저장 형식|동영상|오디오
@@ -71,6 +77,12 @@ LANGUAGES = {
 
 
 FREE_LABEL = {
+    'vi': 'Chuyển đổi miễn phí',
+    'ar': 'تحويل مجاني',
+    'hi': 'मुफ़्त कन्वर्टर',
+    'id': 'Konversi gratis',
+    'de': 'Kostenlos umwandeln',
+    'fr': 'Conversion gratuite',
     "ko": "무료 변환",
     "en": "Free converter",
     "ja": "無料変換",
@@ -80,6 +92,12 @@ FREE_LABEL = {
 }
 
 QUALITY_COPY = {
+    'vi': ('Độ phân giải tối đa', 'Tốc độ bit âm thanh', 'Nếu độ phân giải đã chọn không có, tệp sẽ được lưu với độ phân giải thấp hơn.'),
+    'ar': ('الدقة القصوى', 'معدل بت الصوت', 'إذا لم تتوفر الدقة المحددة، تُستخدم دقة أقل.'),
+    'hi': ('अधिकतम रिज़ॉल्यूशन', 'ऑडियो बिटरेट', 'चुना गया रिज़ॉल्यूशन उपलब्ध न होने पर कम रिज़ॉल्यूशन इस्तेमाल होगा।'),
+    'id': ('Resolusi maksimum', 'Laju bit audio', 'Jika pilihan tidak tersedia, resolusi yang lebih rendah digunakan.'),
+    'de': ('Maximale Auflösung', 'Audio-Bitrate', 'Falls die gewählte Auflösung nicht verfügbar ist, wird eine niedrigere verwendet.'),
+    'fr': ('Résolution maximale', 'Débit audio', 'Une résolution inférieure est utilisée si la résolution choisie est indisponible.'),
     "ko": ("최대 해상도", "오디오 비트레이트", "원본에 선택한 해상도가 없으면 더 낮은 화질로 저장됩니다."),
     "en": ("Maximum resolution", "Audio bitrate", "If the selected resolution is unavailable, a lower resolution is used."),
     "ja": ("最大解像度", "音声ビットレート", "選んだ解像度が利用できない場合は、低い解像度で保存します。"),
