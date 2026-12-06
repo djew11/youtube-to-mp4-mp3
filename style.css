@@ -10,4 +10,4 @@ fieldset{border:0;padding:0;margin:21px 0 16px;display:grid;grid-template-column
 
 .quality{margin-bottom:18px}.quality select{width:100%;padding:10px 36px 10px 13px;appearance:none;border:1px solid var(--border);border-radius:10px;background:#fbfbfe;color:inherit;font:inherit;background-image:linear-gradient(45deg,transparent 50%,#554887 50%),linear-gradient(135deg,#554887 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}.quality p{font-size:.875rem;margin:7px 0 0;color:#53516a}
 
-.free-label{width:max-content;max-width:100%;margin:0 auto 16px;padding:5px 14px;border:1px solid #b5a9eb;border-radius:999px;background:#fff;color:#4932ba;font-size:.9rem;font-weight:800}
+.free-label{width:max-content;max-width:100%;margin:0 auto 16px;padding:6px 16px;border:1px solid #b5a9eb;border-radius:999px;background:#fff;color:#4932ba;font-size:1.125rem;font-weight:800}
