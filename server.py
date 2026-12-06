@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -19,8 +20,21 @@ VIDEO_QUALITIES = (2160, 1440, 1080, 720, 480, 360)
 AUDIO_QUALITIES = (320, 256, 192, 128, 96)
 DEFAULT_QUALITY = {"mp4": 1080, "mp3": 192}
 SLOTS = threading.BoundedSemaphore(2)
-MAX_BYTES = 120 * 1024 * 1024
-MAX_SECONDS = 600
+MAX_BYTES = 2 * 1024**3
+MAX_SECONDS = 4 * 60 * 60
+CONVERT_TIMEOUT = 30 * 60
+RESULT_TTL = 15 * 60
+JOBS = {}
+JOBS_LOCK = threading.Lock()
+MAX_JOBS = 4
+
+
+def expire_job(token):
+    with JOBS_LOCK:
+        job = JOBS.pop(token, None)
+    if job:
+        job["directory"].cleanup()
+
 
 
 def youtube_id(value):
@@ -62,6 +76,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
+        match = re.fullmatch(r"/api/jobs/([a-f0-9]{32})(/download)?", path)
+        if match:
+            self.get_job(*match.groups())
+            return
         if path == "/api/status":
             ready = bool(shutil.which("yt-dlp") and shutil.which("ffmpeg"))
             self.response(200, json.dumps({"ready": ready}).encode(), "application/json")
@@ -146,61 +164,107 @@ class Handler(BaseHTTPRequestHandler):
         if not downloader or not ffmpeg:
             self.error(503, "변환 서버에 yt-dlp와 FFmpeg가 필요합니다.")
             return
-        if not SLOTS.acquire(blocking=False):
-            self.error(429, "변환 작업이 진행 중입니다. 잠시 뒤 다시 시도해주세요.")
-            return
-        try:
-            self.convert(downloader, ffmpeg, key, fmt, quality)
-        finally:
-            SLOTS.release()
+        with JOBS_LOCK:
+            if len(JOBS) >= MAX_JOBS or not SLOTS.acquire(blocking=False):
+                self.error(429, "변환 작업이 진행 중입니다. 잠시 뒤 다시 시도해주세요.")
+                return
+            try:
+                directory = tempfile.TemporaryDirectory(prefix="clip-convert-")
+            except OSError:
+                SLOTS.release()
+                self.error(503, "변환 작업 공간을 만들 수 없습니다.")
+                return
+            token = uuid.uuid4().hex
+            job = {"status": "running", "directory": directory, "format": fmt,
+                   "filename": f"clip-{key}-{quality}{'p' if fmt == 'mp4' else 'k'}.{fmt}"}
+            JOBS[token] = job
+        threading.Thread(target=self.run_job, args=(token, job, downloader, ffmpeg, key, fmt, quality),
+                         daemon=True).start()
+        self.send_json(202, {"status": "running", "job": token})
 
-    def convert(self, downloader, ffmpeg, key, fmt, quality):
-        with tempfile.TemporaryDirectory(prefix="clip-convert-") as temp:
-            options = [
-                "--ignore-config", "--no-playlist", "--no-progress", "--no-warnings",
-                "--socket-timeout", "12", "--retries", "1", "--fragment-retries", "1",
-                "--ffmpeg-location", ffmpeg, "--max-filesize", str(MAX_BYTES),
-                "--match-filter", f"duration <= {MAX_SECONDS} & !is_live",
-                "-o", str(Path(temp) / "video.%(ext)s"),
+    def send_json(self, status, payload):
+        self.response(status, json.dumps(payload).encode(), "application/json")
+
+    def run_job(self, token, job, downloader, ffmpeg, key, fmt, quality):
+        result = {"status": "failed"}
+        try:
+            output = self.convert(downloader, ffmpeg, key, fmt, quality, job["directory"].name)
+            result = {"status": "ready", "path": output, "size": output.stat().st_size}
+        except subprocess.TimeoutExpired:
+            result = {"status": "timeout"}
+        except (OSError, subprocess.CalledProcessError, ValueError):
+            pass
+        finally:
+            if result["status"] != "ready":
+                job["directory"].cleanup()
+            with JOBS_LOCK:
+                job.update(result)
+            SLOTS.release()
+            timer = threading.Timer(RESULT_TTL, expire_job, args=(token,))
+            timer.daemon = True
+            timer.start()
+
+    def convert(self, downloader, ffmpeg, key, fmt, quality, temp):
+        options = [
+            "--ignore-config", "--no-playlist", "--no-progress", "--no-warnings",
+            "--socket-timeout", "12", "--retries", "1", "--fragment-retries", "1",
+            "--ffmpeg-location", ffmpeg, "--max-filesize", str(MAX_BYTES),
+            "--match-filter", f"duration <= {MAX_SECONDS} & !is_live",
+            "-o", str(Path(temp) / "video.%(ext)s"),
+        ]
+        if shutil.which("node"):
+            options += ["--js-runtimes", "node"]
+        if fmt == "mp3":
+            options += ["-f", "bestaudio/best", "-x", "--audio-format", "mp3", "--audio-quality", f"{quality}K"]
+        else:
+            # Accept streams that fit the selected cap on either edge.
+            caps = (f"[height<={quality}]", f"[width<={quality}]")
+            videos = [f"bv[ext=mp4]{cap}+ba[ext=m4a]" for cap in caps]
+            combined = [f"b[ext=mp4]{cap}" for cap in caps]
+            options += [
+                "-f", "/".join(videos + combined),
+                "-S", f"res:{quality}", "--merge-output-format", "mp4",
             ]
-            if shutil.which("node"):
-                options += ["--js-runtimes", "node"]
-            if fmt == "mp3":
-                options += ["-f", "bestaudio/best", "-x", "--audio-format", "mp3", "--audio-quality", f"{quality}K"]
-            else:
-                # Accept streams that fit the selected cap on either edge.
-                caps = (f"[height<={quality}]", f"[width<={quality}]")
-                videos = [f"bv[ext=mp4]{cap}+ba[ext=m4a]" for cap in caps]
-                combined = [f"b[ext=mp4]{cap}" for cap in caps]
-                options += [
-                    "-f", "/".join(videos + combined),
-                    "-S", f"res:{quality}", "--merge-output-format", "mp4",
-                ]
-            try:
-                process = subprocess.run(
-                    [downloader, *options, "--", f"https://www.youtube.com/watch?v={key}"],
-                    cwd=temp, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=150,
-                )
-            except subprocess.TimeoutExpired:
-                self.error(504, "변환 시간이 초과됐습니다. 더 짧은 영상으로 다시 시도해주세요.")
-                return
-            output = Path(temp) / f"video.{fmt}"
-            if process.returncode or not output.is_file() or not 0 < output.stat().st_size <= MAX_BYTES:
-                self.error(422, "변환 가능한 파일을 받지 못했습니다. 영상 공개 여부와 길이, 파일 형식을 확인해주세요.")
-                return
-            self.send_response(200)
-            self.send_header("Content-Type", FORMATS[fmt])
-            unit = "p" if fmt == "mp4" else "k"
-            self.send_header("Content-Disposition", f'attachment; filename="clip-{key}-{quality}{unit}.{fmt}"')
-            self.send_header("Content-Length", str(output.stat().st_size))
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.end_headers()
-            try:
-                with output.open("rb") as stream:
+        subprocess.run(
+            [downloader, *options, "--", f"https://www.youtube.com/watch?v={key}"],
+            cwd=temp, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            timeout=CONVERT_TIMEOUT, check=True,
+        )
+        output = Path(temp) / f"video.{fmt}"
+        if not output.is_file() or not 0 < output.stat().st_size <= MAX_BYTES:
+            raise ValueError("Invalid output file")
+        return output
+
+    def get_job(self, token, download):
+        stream = None
+        with JOBS_LOCK:
+            job = JOBS.get(token)
+            if job:
+                payload = {"status": job["status"]}
+                if job["status"] == "ready":
+                    payload.update(size=job["size"], filename=job["filename"],
+                                   download=f"/api/jobs/{token}/download")
+                    if download:
+                        stream = job["path"].open("rb")
+        if not job:
+            self.send_json(404, {"status": "expired"})
+        elif not download:
+            self.send_json(200, payload)
+        elif stream is None:
+            self.send_json(409, payload)
+        else:
+            with stream:
+                self.send_response(200)
+                self.send_header("Content-Type", FORMATS[job["format"]])
+                self.send_header("Content-Disposition", f'attachment; filename="{job["filename"]}"')
+                self.send_header("Content-Length", str(job["size"]))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.end_headers()
+                try:
                     shutil.copyfileobj(stream, self.wfile)
-            except (BrokenPipeError, ConnectionResetError):
-                pass
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
 
 
 if __name__ == "__main__":
