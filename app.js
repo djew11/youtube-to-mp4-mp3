@@ -8,12 +8,17 @@ const submit = document.querySelector('#convert');
 const result = document.querySelector('#result');
 const download = document.querySelector('#download');
 
+const videoFormats = new Set(['mp4', 'webm', 'mkv']);
+const losslessFormats = new Set(['wav', 'flac']);
+const qualityOptions = document.querySelector('#quality-options');
 const videoOptions = document.querySelector('#video-options');
 const audioOptions = document.querySelector('#audio-options');
 function updateQualityOptions() {
-  const audio = form.elements.format.value === 'mp3';
-  videoOptions.hidden = audio;
-  audioOptions.hidden = !audio;
+  const format = form.elements.format.value;
+  const video = videoFormats.has(format);
+  qualityOptions.hidden = losslessFormats.has(format);
+  videoOptions.hidden = !video;
+  audioOptions.hidden = video;
 }
 
 form.addEventListener('change', event => {
@@ -40,7 +45,9 @@ document.querySelector('#paste').addEventListener('click', async () => {
 form.addEventListener('submit', async event => {
   event.preventDefault();
   const format = form.elements.format.value;
-  const quality = Number(document.querySelector(format === 'mp4' ? '#video-quality' : '#audio-quality').value);
+  const quality = losslessFormats.has(format) ? undefined : Number(
+    document.querySelector(videoFormats.has(format) ? '#video-quality' : '#audio-quality').value
+  );
   result.hidden = true;
   submit.disabled = true;
   setStatus(ui.busy);

@@ -8,7 +8,7 @@
 {{seo}}
 <meta name="google-site-verification" content="M75SBmjLipwZhQIodRdvGnUP1HR9wtMIS1fZPB0Cxuo" />
 <link rel="stylesheet" href="/style.css?v=free-label">
-<script defer src="/app.js?v=long-video"></script>
+<script defer src="/app.js?v=more-formats"></script>
 <style>
 .top-languages{gap:6px 8px;margin:0;border-top:1px solid #edebf7;padding:9px 16px 11px;background:#faf9ff}
 .top-languages a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 12px;border:1px solid #ded8fa;border-radius:9px;background:#fff;font-size:1rem;text-decoration:none}
@@ -27,11 +27,24 @@
 <form id="converter" class="panel">
 <label for="link" class="field-label">{{link}}</label>
 <div class="input-row"><input id="link" name="url" type="url" placeholder="https://www.youtube.com/watch?v=…" required><button id="paste" class="quiet" type="button">{{paste}}</button></div>
-<fieldset><legend>{{format}}</legend>
-<label class="format"><input name="format" value="mp4" type="radio" checked><span><strong>MP4</strong><small>{{video}}</small></span></label>
-<label class="format"><input name="format" value="mp3" type="radio"><span><strong>MP3</strong><small>{{audio}}</small></span></label>
-</fieldset>
 <div class="quality">
+<label class="field-label" for="file-format">{{format}}</label>
+<select id="file-format" name="format">
+<optgroup label="{{video}}">
+<option value="mp4" selected>MP4</option>
+<option value="webm">WebM</option>
+<option value="mkv">MKV</option>
+</optgroup>
+<optgroup label="{{audio}}">
+<option value="mp3">MP3</option>
+<option value="m4a">M4A</option>
+<option value="wav">WAV</option>
+<option value="flac">FLAC</option>
+<option value="opus">Opus</option>
+</optgroup>
+</select>
+</div>
+<div class="quality" id="quality-options">
 <div id="video-options">
 <label class="field-label" for="video-quality">{{video_quality}}</label>
 <select id="video-quality" aria-describedby="video-hint">

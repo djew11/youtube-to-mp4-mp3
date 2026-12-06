@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -15,12 +16,23 @@ from locales import LANGUAGES, localized_page, preferred_language, public_origin
 
 PUBLIC = Path(__file__).resolve().parent / "public"
 VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}\Z")
-FORMATS = {"mp4": "video/mp4", "mp3": "audio/mpeg"}
+VIDEO_FORMATS = {"mp4": "video/mp4", "webm": "video/webm", "mkv": "video/x-matroska"}
+AUDIO_FORMATS = {
+    "mp3": "audio/mpeg",
+    "m4a": "audio/mp4",
+    "wav": "audio/wav",
+    "flac": "audio/flac",
+    "opus": "audio/ogg",
+}
+FORMATS = {**VIDEO_FORMATS, **AUDIO_FORMATS}
+AUDIO_CODECS = {
+    "mp3": "libmp3lame", "m4a": "aac", "wav": "pcm_s16le", "flac": "flac", "opus": "libopus",
+}
+LOSSLESS_FORMATS = {"wav", "flac"}
 VIDEO_QUALITIES = (2160, 1440, 1080, 720, 480, 360)
 AUDIO_QUALITIES = (320, 256, 192, 128, 96)
-DEFAULT_QUALITY = {"mp4": 1080, "mp3": 192}
 SLOTS = threading.BoundedSemaphore(2)
-MAX_BYTES = 2 * 1024**3
+MAX_BYTES = 10 * 1024**3
 MAX_SECONDS = 4 * 60 * 60
 CONVERT_TIMEOUT = 30 * 60
 RESULT_TTL = 15 * 60
@@ -154,9 +166,14 @@ class Handler(BaseHTTPRequestHandler):
         if not key or not isinstance(fmt, str) or fmt not in FORMATS or request.get("authorized") is not True:
             self.error(400, "유튜브 링크, 저장 형식, 다운로드 권한을 확인해주세요.")
             return
-        quality = request.get("quality", DEFAULT_QUALITY[fmt])
-        allowed = VIDEO_QUALITIES if fmt == "mp4" else AUDIO_QUALITIES
-        if type(quality) is not int or quality not in allowed:
+        is_video = fmt in VIDEO_FORMATS
+        quality = request.get("quality", 1080 if is_video else 192)
+        allowed = VIDEO_QUALITIES if is_video else AUDIO_QUALITIES
+        if fmt in LOSSLESS_FORMATS:
+            quality_label = ""
+        elif type(quality) is int and quality in allowed:
+            quality_label = f"-{quality}{'p' if is_video else 'k'}"
+        else:
             self.error(400, "지원하는 해상도 또는 비트레이트를 선택해주세요.")
             return
         downloader = shutil.which("yt-dlp")
@@ -176,7 +193,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             token = uuid.uuid4().hex
             job = {"status": "running", "directory": directory, "format": fmt,
-                   "filename": f"clip-{key}-{quality}{'p' if fmt == 'mp4' else 'k'}.{fmt}"}
+                   "filename": f"clip-{key}{quality_label}.{fmt}"}
             JOBS[token] = job
         threading.Thread(target=self.run_job, args=(token, job, downloader, ffmpeg, key, fmt, quality),
                          daemon=True).start()
@@ -210,27 +227,44 @@ class Handler(BaseHTTPRequestHandler):
             "--socket-timeout", "12", "--retries", "1", "--fragment-retries", "1",
             "--ffmpeg-location", ffmpeg, "--max-filesize", str(MAX_BYTES),
             "--match-filter", f"duration <= {MAX_SECONDS} & !is_live",
-            "-o", str(Path(temp) / "video.%(ext)s"),
         ]
         if shutil.which("node"):
             options += ["--js-runtimes", "node"]
-        if fmt == "mp3":
-            options += ["-f", "bestaudio/best", "-x", "--audio-format", "mp3", "--audio-quality", f"{quality}K"]
+        audio = fmt in AUDIO_FORMATS
+        if audio:
+            options += ["-f", "bestaudio/best", "-o", str(Path(temp) / "source.%(ext)s")]
         else:
-            # Accept streams that fit the selected cap on either edge.
             caps = (f"[height<={quality}]", f"[width<={quality}]")
-            videos = [f"bv[ext=mp4]{cap}+ba[ext=m4a]" for cap in caps]
-            combined = [f"b[ext=mp4]{cap}" for cap in caps]
+            video_filter, audio_filter = {
+                "mp4": ("[ext=mp4]", "[ext=m4a]"),
+                "webm": ("[ext=webm]", "[ext=webm]"),
+                "mkv": ("", ""),
+            }[fmt]
+            videos = [f"bv{video_filter}{cap}+ba{audio_filter}" for cap in caps]
+            combined = [f"b{video_filter}{cap}" for cap in caps]
             options += [
-                "-f", "/".join(videos + combined),
-                "-S", f"res:{quality}", "--merge-output-format", "mp4",
+                "-o", str(Path(temp) / "video.%(ext)s"), "-f", "/".join(videos + combined),
+                "-S", f"res:{quality}", "--merge-output-format", fmt, "--remux-video", fmt,
             ]
+        deadline = time.monotonic() + CONVERT_TIMEOUT
         subprocess.run(
             [downloader, *options, "--", f"https://www.youtube.com/watch?v={key}"],
             cwd=temp, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             timeout=CONVERT_TIMEOUT, check=True,
         )
         output = Path(temp) / f"video.{fmt}"
+        if audio:
+            sources = [path for path in Path(temp).glob("source.*") if path.is_file()]
+            if len(sources) != 1:
+                raise ValueError("Expected one downloaded audio source")
+            command = [ffmpeg, "-nostdin", "-i", str(sources[0]), "-map", "0:a:0",
+                       "-c:a", AUDIO_CODECS[fmt]]
+            if fmt not in LOSSLESS_FORMATS:
+                command += ["-b:a", f"{quality}k"]
+            command += ["-fs", str(MAX_BYTES + 1), str(output)]
+            subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=max(0, deadline - time.monotonic()), check=True)
+            sources[0].unlink()
         if not output.is_file() or not 0 < output.stat().st_size <= MAX_BYTES:
             raise ValueError("Invalid output file")
         return output
