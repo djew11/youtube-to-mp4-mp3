@@ -8,23 +8,32 @@ const submit = document.querySelector('#convert');
 const result = document.querySelector('#result');
 const download = document.querySelector('#download');
 
-const videoFormats = new Set(['mp4', 'webm', 'mkv']);
+const videoFormat = document.querySelector('#video-format');
+const audioFormat = document.querySelector('#audio-format');
 const losslessFormats = new Set(['wav', 'flac']);
 const qualityOptions = document.querySelector('#quality-options');
 const videoOptions = document.querySelector('#video-options');
 const audioOptions = document.querySelector('#audio-options');
-function updateQualityOptions() {
-  const format = form.elements.format.value;
-  const video = videoFormats.has(format);
+function selectedFormat() {
+  const video = form.elements['media-type'].value === 'video';
+  return { video, format: (video ? videoFormat : audioFormat).value };
+}
+
+function updateFormatOptions() {
+  const { video, format } = selectedFormat();
+  videoFormat.parentElement.hidden = !video;
+  videoFormat.disabled = !video;
+  audioFormat.parentElement.hidden = video;
+  audioFormat.disabled = video;
   qualityOptions.hidden = losslessFormats.has(format);
   videoOptions.hidden = !video;
   audioOptions.hidden = video;
 }
 
 form.addEventListener('change', event => {
-  if (event.target.name === 'format') updateQualityOptions();
+  if (event.target.name === 'media-type' || event.target === audioFormat) updateFormatOptions();
 });
-updateQualityOptions();
+updateFormatOptions();
 
 function setStatus(message, error = false) {
   status.textContent = message;
@@ -44,9 +53,9 @@ document.querySelector('#paste').addEventListener('click', async () => {
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  const format = form.elements.format.value;
+  const { video, format } = selectedFormat();
   const quality = losslessFormats.has(format) ? undefined : Number(
-    document.querySelector(videoFormats.has(format) ? '#video-quality' : '#audio-quality').value
+    document.querySelector(video ? '#video-quality' : '#audio-quality').value
   );
   result.hidden = true;
   submit.disabled = true;
