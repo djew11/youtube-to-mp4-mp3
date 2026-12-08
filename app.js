@@ -86,6 +86,12 @@ form.addEventListener('submit', async event => {
       if (!progress.ok) throw new Error(ui.failed);
       file = await progress.json();
     } while (!file || file.status === 'running');
+    if (file.reason === 'youtube_access_restricted') {
+      const message = document.documentElement.lang === 'ko'
+        ? '유튜브가 변환 서버의 영상 접근을 제한했습니다.'
+        : 'YouTube restricted the conversion server’s access to this video.';
+      throw new Error(message);
+    }
     if (file.status !== 'ready') throw new Error(file.status === 'timeout' ? ui.timeout : ui.failed);
     download.href = file.download;
     download.download = file.filename;
