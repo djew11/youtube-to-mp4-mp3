@@ -266,6 +266,8 @@ class Handler(BaseHTTPRequestHandler):
             result = {"status": "timeout"}
         except subprocess.CalledProcessError as error:
             detail = (error.stderr or b"").decode("utf-8", errors="replace").strip()[-1500:]
+            if "confirm you’re not a bot" in detail or "confirm you're not a bot" in detail:
+                result["reason"] = "youtube_access_restricted"
             print(f"Conversion {token} ({fmt}) failed in {Path(error.cmd[0]).name}: {detail!r}", flush=True)
         except (OSError, ValueError) as error:
             print(f"Conversion {token} ({fmt}) failed: {str(error)!r}", flush=True)
@@ -334,6 +336,8 @@ class Handler(BaseHTTPRequestHandler):
             job = JOBS.get(token)
             if job:
                 payload = {"status": job["status"]}
+                if "reason" in job:
+                    payload["reason"] = job["reason"]
                 if job["status"] == "ready":
                     payload.update(size=job["size"], filename=job["filename"],
                                    download=f"/api/jobs/{token}/download")
