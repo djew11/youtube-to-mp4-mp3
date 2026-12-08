@@ -86,10 +86,17 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("X-Robots-Tag", "noindex, nofollow")
             self.send_header("X-Frame-Options", "DENY")
         self.end_headers()
-        self.wfile.write(data)
+        if self.command != "HEAD":
+            self.wfile.write(data)
 
     def error(self, status, message):
         self.response(status, json.dumps({"error": message}, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+
+    def do_HEAD(self):
+        if urlsplit(self.path).path.startswith("/api/jobs/"):
+            self.error(405, "Method not allowed")
+            return
+        self.do_GET()
 
     def do_GET(self):
         path = urlsplit(self.path).path
@@ -152,7 +159,8 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 ad = '<div class="ad-placeholder" aria-hidden="true"></div>'
             data = localized_page(data.decode(), locale, ad).encode()
-            admin_dashboard.record("view")
+            if self.command == "GET":
+                admin_dashboard.record("view")
         self.response(200, data, content_type + "; charset=utf-8", "public, max-age=300" if name in {"app.js", "style.css"} else "no-store")
 
     def show_dashboard(self):
@@ -256,8 +264,11 @@ class Handler(BaseHTTPRequestHandler):
             result = {"status": "ready", "path": output, "size": output.stat().st_size}
         except subprocess.TimeoutExpired:
             result = {"status": "timeout"}
-        except (OSError, subprocess.CalledProcessError, ValueError):
-            pass
+        except subprocess.CalledProcessError as error:
+            detail = (error.stderr or b"").decode("utf-8", errors="replace").strip()[-1500:]
+            print(f"Conversion {token} ({fmt}) failed in {Path(error.cmd[0]).name}: {detail!r}", flush=True)
+        except (OSError, ValueError) as error:
+            print(f"Conversion {token} ({fmt}) failed: {str(error)!r}", flush=True)
         finally:
             admin_dashboard.record(result["status"], fmt, time.monotonic() - started, result.get("size", 0))
             if result["status"] != "ready":
@@ -297,7 +308,7 @@ class Handler(BaseHTTPRequestHandler):
         deadline = time.monotonic() + CONVERT_TIMEOUT
         subprocess.run(
             [downloader, *options, "--", f"https://www.youtube.com/watch?v={key}"],
-            cwd=temp, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            cwd=temp, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
             timeout=CONVERT_TIMEOUT, check=True,
         )
         output = Path(temp) / f"video.{fmt}"
@@ -310,7 +321,7 @@ class Handler(BaseHTTPRequestHandler):
             if fmt not in LOSSLESS_FORMATS:
                 command += ["-b:a", f"{quality}k"]
             command += ["-fs", str(MAX_BYTES + 1), str(output)]
-            subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                            timeout=max(0, deadline - time.monotonic()), check=True)
             sources[0].unlink()
         if not output.is_file() or not 0 < output.stat().st_size <= MAX_BYTES:
